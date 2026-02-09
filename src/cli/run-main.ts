@@ -69,6 +69,11 @@ export async function runCli(argv: string[] = process.argv) {
   }
 
   await program.parseAsync(parseArgv);
+
+  // Exit explicitly once the command action resolves.  Without this,
+  // eager side-effect imports (e.g. messaging-provider modules) can keep
+  // the Node event loop alive and the CLI hangs after the command finishes.
+  process.exit(process.exitCode ?? 0);
 }
 
 function stripWindowsNodeExec(argv: string[]): string[] {
