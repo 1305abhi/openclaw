@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ElevatedAllowFromSchema } from "./zod-schema.agent-runtime.js";
 import {
   GroupChatSchema,
   InboundDebounceSchema,
@@ -6,7 +7,6 @@ import {
   QueueSchema,
   TtsConfigSchema,
 } from "./zod-schema.core.js";
-import { ElevatedAllowFromSchema } from "./zod-schema.agent-runtime.js";
 
 const SessionResetConfigSchema = z
   .object({
@@ -122,7 +122,7 @@ export const CommandsSchema = z
     restart: z.boolean().optional(),
     useAccessGroups: z.boolean().optional(),
     ownerAllowFrom: z.array(z.union([z.string(), z.number()])).optional(),
-    allowFrom: ElevatedAllowFromSchema,
+    allowFrom: ElevatedAllowFromSchema.optional(),
   })
   .strict()
   .optional()
