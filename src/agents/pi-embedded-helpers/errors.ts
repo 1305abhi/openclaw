@@ -16,6 +16,10 @@ export function isContextOverflowError(errorMessage?: string): boolean {
     lower.includes("context window") ||
     lower.includes("context length") ||
     lower.includes("maximum context length");
+
+  // Only match "context overflow:" (with colon) in error messages, not casual mentions
+  const hasContextOverflowError = lower.includes("context overflow:");
+
   return (
     lower.includes("request_too_large") ||
     lower.includes("request exceeds the maximum size") ||
@@ -24,8 +28,7 @@ export function isContextOverflowError(errorMessage?: string): boolean {
     lower.includes("prompt is too long") ||
     lower.includes("exceeds model context window") ||
     (hasRequestSizeExceeds && hasContextWindow) ||
-    lower.includes("context overflow:") ||
-    lower.includes("context overflow") ||
+    hasContextOverflowError ||
     (lower.includes("413") && lower.includes("too large"))
   );
 }
