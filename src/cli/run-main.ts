@@ -34,7 +34,7 @@ export async function runCli(argv: string[] = process.argv) {
   assertSupportedRuntime();
 
   if (await tryRouteCli(normalizedArgv)) {
-    return;
+    process.exit(process.exitCode ?? 0);
   }
 
   // Capture all console output into structured logs while keeping stdout/stderr behavior.
