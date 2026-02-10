@@ -35,6 +35,7 @@ export async function runCli(argv: string[] = process.argv) {
 
   if (await tryRouteCli(normalizedArgv)) {
     await flushAndExit(Number(process.exitCode ?? 0));
+    return;
   }
 
   // Capture all console output into structured logs while keeping stdout/stderr behavior.
