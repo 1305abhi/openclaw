@@ -34,7 +34,12 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     auth.password;
 
   let agent: AcpGatewayAgent | null = null;
-  const { promise: closed, resolve: onClosed, reject: onError } = Promise.withResolvers<void>();
+  let onClosed!: () => void;
+  let onError!: (err: unknown) => void;
+  const closed = new Promise<void>((resolve, reject) => {
+    onClosed = resolve;
+    onError = reject;
+  });
   let stopped = false;
   let connected = false;
 
