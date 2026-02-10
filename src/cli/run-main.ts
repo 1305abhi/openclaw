@@ -34,7 +34,7 @@ export async function runCli(argv: string[] = process.argv) {
   assertSupportedRuntime();
 
   if (await tryRouteCli(normalizedArgv)) {
-    process.exit(process.exitCode ?? 0);
+    await flushAndExit(process.exitCode ?? 0);
   }
 
   // Capture all console output into structured logs while keeping stdout/stderr behavior.
@@ -73,7 +73,17 @@ export async function runCli(argv: string[] = process.argv) {
   // Exit explicitly once the command action resolves.  Without this,
   // eager side-effect imports (e.g. messaging-provider modules) can keep
   // the Node event loop alive and the CLI hangs after the command finishes.
-  process.exit(process.exitCode ?? 0);
+  await flushAndExit(process.exitCode ?? 0);
+}
+
+/** Drain stdout/stderr so piped output is not truncated, then exit. */
+async function flushAndExit(code: number): Promise<never> {
+  process.exitCode = code;
+  await Promise.all([
+    new Promise<void>((resolve) => process.stdout.write("", resolve)),
+    new Promise<void>((resolve) => process.stderr.write("", resolve)),
+  ]);
+  process.exit();
 }
 
 function stripWindowsNodeExec(argv: string[]): string[] {
