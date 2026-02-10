@@ -77,7 +77,7 @@ export async function runCli(argv: string[] = process.argv) {
 }
 
 /** Drain stdout/stderr so piped output is not truncated, then exit. */
-async function flushAndExit(code: number): Promise<never> {
+async function flushAndExit(code: number): Promise<void> {
   process.exitCode = code;
   await Promise.all([
     new Promise<void>((resolve) => process.stdout.write("", resolve)),

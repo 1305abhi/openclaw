@@ -36,6 +36,12 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
   let agent: AcpGatewayAgent | null = null;
   const { promise: closed, resolve: onClosed, reject: onError } = Promise.withResolvers<void>();
   let stopped = false;
+  let connected = false;
+
+  const cleanup = () => {
+    process.removeListener("SIGINT", shutdown);
+    process.removeListener("SIGTERM", shutdown);
+  };
 
   const shutdown = () => {
     if (stopped) {
@@ -43,11 +49,12 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     }
     stopped = true;
     gateway.stop();
+    cleanup();
     onClosed();
   };
 
-  process.once("SIGINT", shutdown);
-  process.once("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 
   const gateway = new GatewayClient({
     url: connection.url,
@@ -61,13 +68,19 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
       void agent?.handleGatewayEvent(evt);
     },
     onHelloOk: () => {
+      connected = true;
       agent?.handleGatewayReconnect();
     },
     onClose: (code, reason) => {
       agent?.handleGatewayDisconnect(`${code}: ${reason}`);
     },
     onConnectError: (err) => {
-      onError(err);
+      // Only reject on initial connect failure; after a successful
+      // connection the client will auto-reconnect on transient errors.
+      if (!connected) {
+        cleanup();
+        onError(err);
+      }
     },
   });
 
