@@ -34,7 +34,20 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     auth.password;
 
   let agent: AcpGatewayAgent | null = null;
-  const { promise: closed, resolve: onClosed } = Promise.withResolvers<void>();
+  const { promise: closed, resolve: onClosed, reject: onError } = Promise.withResolvers<void>();
+  let stopped = false;
+
+  const shutdown = () => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    gateway.stop();
+    onClosed();
+  };
+
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 
   const gateway = new GatewayClient({
     url: connection.url,
@@ -52,7 +65,9 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     },
     onClose: (code, reason) => {
       agent?.handleGatewayDisconnect(`${code}: ${reason}`);
-      onClosed();
+    },
+    onConnectError: (err) => {
+      onError(err);
     },
   });
 
@@ -144,5 +159,8 @@ Options:
 
 if (isMainModule({ currentFile: fileURLToPath(import.meta.url) })) {
   const opts = parseArgs(process.argv.slice(2));
-  serveAcpGateway(opts);
+  serveAcpGateway(opts).catch((err) => {
+    console.error(String(err));
+    process.exit(1);
+  });
 }
