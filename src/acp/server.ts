@@ -35,13 +35,10 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
 
   let agent: AcpGatewayAgent | null = null;
   let onClosed!: () => void;
-  let onError!: (err: unknown) => void;
-  const closed = new Promise<void>((resolve, reject) => {
+  const closed = new Promise<void>((resolve) => {
     onClosed = resolve;
-    onError = reject;
   });
   let stopped = false;
-  let connected = false;
 
   const shutdown = () => {
     if (stopped) {
@@ -66,7 +63,6 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
       void agent?.handleGatewayEvent(evt);
     },
     onHelloOk: () => {
-      connected = true;
       agent?.handleGatewayReconnect();
     },
     onClose: (code, reason) => {
@@ -76,13 +72,6 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
       // disconnects are followed by automatic reconnect attempts.
       if (stopped) {
         onClosed();
-      }
-    },
-    onConnectError: (err) => {
-      // Only reject on initial connect failure; after a successful
-      // connection the client will auto-reconnect on transient errors.
-      if (!connected) {
-        onError(err);
       }
     },
   });
