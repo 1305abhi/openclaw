@@ -40,17 +40,6 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
   });
   let stopped = false;
 
-  const shutdown = () => {
-    if (stopped) {
-      return;
-    }
-    stopped = true;
-    gateway.stop();
-  };
-
-  process.once("SIGINT", shutdown);
-  process.once("SIGTERM", shutdown);
-
   const gateway = new GatewayClient({
     url: connection.url,
     token: token || undefined,
@@ -75,6 +64,20 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
       }
     },
   });
+
+  const shutdown = () => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    gateway.stop();
+    // If no WebSocket is active (e.g. between reconnect attempts),
+    // gateway.stop() won't trigger onClose, so resolve directly.
+    onClosed();
+  };
+
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 
   const input = Writable.toWeb(process.stdout);
   const output = Readable.toWeb(process.stdin) as unknown as ReadableStream<Uint8Array>;
