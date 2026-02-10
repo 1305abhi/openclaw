@@ -43,23 +43,17 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
   let stopped = false;
   let connected = false;
 
-  const cleanup = () => {
-    process.removeListener("SIGINT", shutdown);
-    process.removeListener("SIGTERM", shutdown);
-  };
-
   const shutdown = () => {
     if (stopped) {
       return;
     }
     stopped = true;
     gateway.stop();
-    cleanup();
     onClosed();
   };
 
-  process.on("SIGINT", shutdown);
-  process.on("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 
   const gateway = new GatewayClient({
     url: connection.url,
@@ -83,7 +77,6 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
       // Only reject on initial connect failure; after a successful
       // connection the client will auto-reconnect on transient errors.
       if (!connected) {
-        cleanup();
         onError(err);
       }
     },
