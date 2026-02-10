@@ -49,7 +49,6 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     }
     stopped = true;
     gateway.stop();
-    onClosed();
   };
 
   process.once("SIGINT", shutdown);
@@ -72,6 +71,12 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
     },
     onClose: (code, reason) => {
       agent?.handleGatewayDisconnect(`${code}: ${reason}`);
+      // Resolve only on intentional shutdown (gateway.stop() sets closed
+      // which skips scheduleReconnect, then fires onClose).  Transient
+      // disconnects are followed by automatic reconnect attempts.
+      if (stopped) {
+        onClosed();
+      }
     },
     onConnectError: (err) => {
       // Only reject on initial connect failure; after a successful
