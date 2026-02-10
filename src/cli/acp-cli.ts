@@ -24,7 +24,7 @@ export function registerAcpCli(program: Command) {
     )
     .action(async (opts) => {
       try {
-        serveAcpGateway({
+        await serveAcpGateway({
           gatewayUrl: opts.url as string | undefined,
           gatewayToken: opts.token as string | undefined,
           gatewayPassword: opts.password as string | undefined,
@@ -35,9 +35,6 @@ export function registerAcpCli(program: Command) {
           prefixCwd: !opts.noPrefixCwd,
           verbose: Boolean(opts.verbose),
         });
-        // Keep parseAsync blocked so the process.exit() in runCli does not
-        // kill the long-running ACP bridge.
-        await new Promise<never>(() => {});
       } catch (err) {
         defaultRuntime.error(String(err));
         defaultRuntime.exit(1);

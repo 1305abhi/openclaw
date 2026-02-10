@@ -11,7 +11,7 @@ import { isMainModule } from "../infra/is-main.js";
 import { GATEWAY_CLIENT_MODES, GATEWAY_CLIENT_NAMES } from "../utils/message-channel.js";
 import { AcpGatewayAgent } from "./translator.js";
 
-export function serveAcpGateway(opts: AcpServerOptions = {}): void {
+export function serveAcpGateway(opts: AcpServerOptions = {}): Promise<void> {
   const cfg = loadConfig();
   const connection = buildGatewayConnectionDetails({
     config: cfg,
@@ -34,6 +34,8 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): void {
     auth.password;
 
   let agent: AcpGatewayAgent | null = null;
+  const { promise: closed, resolve: onClosed } = Promise.withResolvers<void>();
+
   const gateway = new GatewayClient({
     url: connection.url,
     token: token || undefined,
@@ -50,6 +52,7 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): void {
     },
     onClose: (code, reason) => {
       agent?.handleGatewayDisconnect(`${code}: ${reason}`);
+      onClosed();
     },
   });
 
@@ -64,6 +67,7 @@ export function serveAcpGateway(opts: AcpServerOptions = {}): void {
   }, stream);
 
   gateway.start();
+  return closed;
 }
 
 function parseArgs(args: string[]): AcpServerOptions {
